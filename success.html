@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmation — Atelier</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .confirmation { max-width: 620px; margin: 12vh auto; padding: 35px; text-align: center; background: white; border: 1px solid var(--line); }
+    .check { font-size: 55px; color: var(--accent); }
+    .confirmation p { color: var(--muted); line-height: 1.7; }
+    .confirmation a { display: inline-block; margin-top: 20px; padding: 14px 20px; color: white; background: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="confirmation">
+    <div class="check">✓</div>
+    <p class="eyebrow">MERCI POUR TA COMMANDE</p>
+    <h1 style="font-size:42px;letter-spacing:-2px">Vérification du paiement</h1>
+    <p id="status">Nous vérifions le statut de ta transaction auprès de Stripe…</p>
+    <a href="/">Retour à la boutique</a>
+  </main>
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      const sessionId = new URLSearchParams(location.search).get("session_id");
+      if (!sessionId) {
+        status.textContent = "Aucune référence de paiement n'a été fournie.";
+        return;
+      }
+      try {
+        const response = await fetch("/api/session-status?session_id=" + encodeURIComponent(sessionId));
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Vérification impossible.");
+        if (data.payment_status === "paid") {
+          status.textContent = "Paiement confirmé. Merci ! Un reçu sera envoyé par Stripe si une adresse e-mail a été fournie.";
+          localStorage.removeItem("atelier-cart");
+        } else {
+          status.textContent = "Le paiement n'est pas encore confirmé. Statut : " + data.payment_status + ".";
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    })();
+  </script>
+</body>
+</html>
